@@ -14,15 +14,15 @@ services:
         sync: false
       - key: DASHBOARD_PASSWORD
         sync: false
-      - key: postgresql://postgres.eduvejaqxubvuwjespnq:.$UHJG%g!uvfzj4@aws-1-ap-northeast-1.pooler.supabase.com:6543/postgres        # Supabase pooler URL; without it, data resets on every redeploy
+      - key: DATABASE_URL         
         sync: false
       - key: TICK_SECRET
         generateValue: true
-      - key: TELEGRAM_BOT_TOKEN    # optional
+      - key: TELEGRAM_BOT_TOKEN   
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
         generateValue: true
-      - key: MANAGER_TELEGRAM_CHAT_ID  # optional
+      - key: MANAGER_TELEGRAM_CHAT_ID 
         sync: false
       - key: PUBLIC_BASE_URL
         sync: false
