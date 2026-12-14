@@ -245,7 +245,8 @@ def run_turn(lead_id: str, text: str, external_id: str | None = None) -> dict | 
         db.log_event(lead_id, "llm_outage_fallback", {})
         reply_text = ("Sorry, I'm having a technical problem right now. I've noted your message and a SuryaSaathi "
                       "advisor will get back to you shortly. You don't need to repeat anything.")
-
+        
+    reply_text = reply_text.replace("**", "")  # models add markdown bold; chat and Telegram show it raw
     leads.save_message(lead_id, "assistant", reply_text, trace_id=trace_id)
     _write_trace(trace_id, lead, text, reply_text, ctx, models_used, verdict, notes, t0)
     followups.plan_after_turn(lead_id)
