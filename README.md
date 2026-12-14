@@ -3,8 +3,6 @@
 > **Independent prototype for the FDE assignment.** Not affiliated with Tata Power or any installer. All prices are
 > invented demo data; subsidy figures are the published ones, stored with an `as_of` date. All customer data is synthetic.
 
-**Live app:** `https://<your-service>.onrender.com` · **Telegram:** `@<your_bot>` · **Dashboard:** `/dashboard` (password on request)
-
 The agent takes a home-solar enquiry from Telegram or the web, qualifies it, gives an estimate after subsidy from the
 database, handles objections, books a free site survey (the conversion), follows up on its own with consent, hands off
 to a human when needed, and sends the sales manager a daily report with no click.
