@@ -2,6 +2,9 @@
 
 > **Independent prototype for the FDE assignment.** Not affiliated with Tata Power or any installer. All prices are
 > invented demo data; subsidy figures are the published ones, stored with an `as_of` date. All customer data is synthetic.
+>
+> **Live app:** https://suryasaathi-mf3h.onrender.com
+> · **Dashboard:** /dashboard (password on request)
 
 The agent takes a home-solar enquiry from Telegram or the web, qualifies it, gives an estimate after subsidy from the
 database, handles objections, books a free site survey (the conversion), follows up on its own with consent, hands off
@@ -98,5 +101,5 @@ not a legal review of TRAI or DPDP rules. Full list: [`docs/limitations.md`](doc
 
 ## How this was built
 
-Built over 5 days with AI coding assistance, which the assignment encourages. I reviewed, ran and tested every module,
+Built with AI coding assistance, which the assignment encourages. I reviewed, ran and tested every module,
 deployed and configured every service, ran the evaluations and made the fixes recorded in `docs/evaluation.md`.
