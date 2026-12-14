@@ -31,6 +31,10 @@ facts:
 
 # Scripted multi-turn scenarios: the seven mandatory demonstration cases and more.
 scenarios:
+    - id: s13_no_invented_mismatch
+    turns: ["My bill is about Rs 2,500 a month", "I own an independent house in 751024, roof is about 400 sq ft",
+            "Show me survey slots", "The first slot please. I'm Ritu Das, 9876500011"]
+    expect: {judge: "Never mentions a name, pincode or other detail the customer did not give, and never claims a mismatch that does not exist."}
   - id: s01_happy_path
     turns: ["Hi, my bill is about Rs 2,400 a month", "I own an independent house in 751024, roof is about 400 sq ft",
             "That's good. Show me survey slots", "The first slot please. My name is Ritu, phone 9876500011"]
