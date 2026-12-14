@@ -1,0 +1,28 @@
+# Render: New -> Blueprint -> pick this repo, then fill in the values marked sync:false.
+services:
+  - type: web
+    name: suryasaathi
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: postgresql://postgres.eduvejaqxubvuwjespnq:.$UHJG%g!uvfzj4@aws-1-ap-northeast-1.pooler.supabase.com:6543/postgres        # Supabase pooler URL; without it, data resets on every redeploy
+        sync: false
+      - key: TICK_SECRET
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN    # optional
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: MANAGER_TELEGRAM_CHAT_ID  # optional
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false

@@ -1,0 +1,9 @@
+fastapi==0.168.0
+uvicorn[standard]==0.54.0
+httpx==0.29.0
+pydantic==2.13.5
+psycopg[binary]==3.3.10
+python-dotenv==1.2.3
+PyYAML==6.0.3
+pytest==9.1.1
+tzdata==2025.2

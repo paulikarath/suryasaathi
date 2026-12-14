@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-shm
+*.db-wal
+.pytest_cache/
+evals/results/*.json
+!evals/results/.gitkeep
+evals/.cache/

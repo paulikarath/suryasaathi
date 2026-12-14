@@ -1,0 +1,110 @@
+# The free model pool. Edit this file, not code, to add a model or correct a limit.
+#
+# Limits are the free-tier numbers published or observed in Dec 2026. Providers change them without
+# notice: check each console's Limits page on day 1 and fix the numbers here. The router also learns at
+# run time: a 429 puts the model in cooldown for as long as the provider asks, so a wrong number here
+# costs one failed call, not an outage.
+#
+# limits: rpm/rpd = requests per minute/day, tpm/tpd = tokens per minute/day; null = not limited/unknown.
+# paid_usd_per_m: [input, output] USD per million tokens on a paid plan. ASSUMPTIONS for the unit-economics
+# view only (what the same traffic would cost on paid plans); confirm on each pricing page. Actual spend is 0.
+
+providers:
+  groq:       {base_url: "https://api.groq.com/openai/v1", key_env: GROQ_API_KEY}
+  mistral:    {base_url: "https://api.mistral.ai/v1", key_env: MISTRAL_API_KEY}
+  gemini:     {base_url: "https://generativelanguage.googleapis.com/v1beta/openai", key_env: GEMINI_API_KEY}
+  openrouter: {base_url: "https://openrouter.ai/api/v1", key_env: OPENROUTER_API_KEY}
+  ollama:     {base_url_env: OLLAMA_BASE_URL}   # local, e.g. http://localhost:11434/v1 ; never on Render
+
+models:
+  - id: groq/gpt-oss-120b
+    provider: groq
+    model: openai/gpt-oss-120b
+    limits: {rpm: 30, rpd: 100, tpm: 8000, tpd: 200000}   # check console.groq.com > Settings > Limits
+    context: 131072
+    tools: true
+    json_mode: true
+    params: {reasoning_effort: low}
+    paid_usd_per_m: [0.15, 0.60]
+
+  - id: groq/qwen3.8-27b
+    provider: groq
+    model: qwen/qwen3.8-27b
+    limits: {rpm: 30, rpd: 100, tpm: 8000, tpd: 200000}   # check console.groq.com > Settings > Limits
+    context: 131072
+    tools: true
+    json_mode: true
+    params: {}
+    paid_usd_per_m: [0.29, 0.59]
+
+  - id: groq/gpt-oss-20b
+    provider: groq
+    model: openai/gpt-oss-20b
+    limits: {rpm: 30, rpd: 100, tpm: 8000, tpd: 200000}   # check console.groq.com > Settings > Limits
+    context: 131072
+    tools: true
+    json_mode: true
+    params: {reasoning_effort: low}
+    paid_usd_per_m: [0.075, 0.30]
+
+  - id: mistral/small
+    provider: mistral
+    model: mistral-small-latest
+    # Mistral's Free mode publishes no numbers ("check Admin Panel > API > Limits"); ~1 request/second
+    # is the commonly reported cap. The router's 429 cooldown corrects anything wrong here.
+    limits: {rpm: 50, rpd: null, tpm: 200000, tpd: null}
+    context: 32000
+    tools: true
+    json_mode: true
+    params: {}
+    paid_usd_per_m: [0.10, 0.30]
+
+  - id: gemini/flash
+    provider: gemini
+    model: gemini-3.8-flash
+    limits: {rpm: 5, rpd: 20, tpm: 250000, tpd: null}   # read your real numbers in AI Studio
+    context: 1000000
+    tools: true
+    json_mode: true
+    params: {reasoning_effort: low}
+    paid_usd_per_m: [1.50, 7.50]
+
+  - id: gemini/flash-lite
+    provider: gemini
+    model: gemini-3.8-flash-lite                         # confirm the id in AI Studio
+    limits: {rpm: 5, rpd: 20, tpm: 250000, tpd: null}
+    context: 1000000
+    tools: true
+    json_mode: true
+    params: {reasoning_effort: low}
+    paid_usd_per_m: [0.50, 2.50]
+
+  - id: openrouter/gemma-4-31b
+    provider: openrouter
+    model: "google/gemma-4-31b-it:free"
+    limits: {rpm: 20, rpd: 50, tpm: null, tpd: null}
+    context: 131072
+    tools: true
+    json_mode: false
+    params: {}
+    paid_usd_per_m: [0.10, 0.20]
+
+  - id: ollama/qwen3-8b
+    provider: ollama
+    model: "qwen3:8b"
+    limits: {rpm: null, rpd: null, tpm: null, tpd: null}  # your laptop: unlimited, just slower
+    context: 32768
+    tools: true
+    json_mode: true
+    params: {}
+    paid_usd_per_m: [0, 0]
+
+# Preference order per job. The router takes the first model with a key and headroom.
+# SIMPLE SETUP: Groq only (one free key, no card). The other providers above are defined but unused; to add
+# one later, put its key in .env and add its id to these lists.
+roles:
+  agent:     [groq/gpt-oss-120b, groq/qwen3.8-27b, groq/gpt-oss-20b]
+  summary:   [groq/gpt-oss-20b, groq/qwen3.8-27b, groq/gpt-oss-120b]
+  # The judge is a different model from the agent's first choice (less self-grading bias).
+  judge:     [groq/qwen3.8-27b, groq/gpt-oss-20b]
+  simulator: [groq/gpt-oss-20b, groq/qwen3.8-27b]

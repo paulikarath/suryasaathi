@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuryaSaathi: sales dashboard</title>
+<script src="/static/chart.umd.min.js"></script>  <!-- Chart.js 4.4.1 (MIT), served locally: no CDN dependency in a live demo -->
+<style>
+  :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#f7f8fa; --a:#2563eb; --b:#f59e0b; --bad:#b42318; --good:#067647; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:12px 20px; background:#fff; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  header b { font-size:16px; } header small { color:var(--muted); }
+  main { padding:16px 20px; display:grid; gap:14px; grid-template-columns: repeat(12, 1fr); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; grid-column: span 12; min-width:0; }
+  .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s6 { grid-column: span 6; } .s8 { grid-column: span 8; }
+  @media (max-width: 900px) { .s3, .s4, .s6, .s8 { grid-column: span 12; } }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 10px; font-weight:600; }
+  .kpi { font-size:28px; font-weight:650; } .kpi small { font-size:13px; color:var(--muted); font-weight:400; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  tr.click { cursor:pointer; } tr.click:hover { background:#f9fafb; }
+  button { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button.on { background:var(--bad); color:#fff; border-color:var(--bad); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  pre { white-space:pre-wrap; background:#f9fafb; padding:10px; border-radius:8px; max-height:420px; overflow:auto; font-size:12.5px; margin:0; }
+  ul { margin:0; padding-left:18px; } li { margin:3px 0; }
+  .muted { color:var(--muted); }
+  .pill { font-size:11.5px; padding:1px 7px; border-radius:10px; background:#f2f4f7; }
+  canvas { max-height:240px; }
+</style>
+</head>
+<body>
+<header>
+  <div><b>SuryaSaathi sales dashboard</b> <small>independent prototype · invented prices · synthetic data labelled</small></div>
+  <div class="controls">
+    <label class="muted"><input type="checkbox" id="syn" checked> include synthetic leads</label>
+    <span class="muted" id="clock"></span>
+  </div>
+</header>
+<main>
+  <div class="card s3"><h2>Leads</h2><div class="kpi" id="k_leads">–</div></div>
+  <div class="card s3"><h2>Surveys booked</h2><div class="kpi" id="k_booked">–</div></div>
+  <div class="card s3"><h2>Reply latency p50 / p95</h2><div class="kpi" id="k_lat">–</div></div>
+  <div class="card s3"><h2>Spend</h2><div class="kpi" id="k_cost">–</div></div>
+
+  <div class="card s6"><h2>Funnel (leads that reached each stage)</h2><canvas id="c_funnel"></canvas></div>
+  <div class="card s6"><h2>Insights (computed in code)</h2><div id="insights"></div></div>
+
+  <div class="card s4"><h2>Objections</h2><canvas id="c_obj"></canvas></div>
+  <div class="card s4"><h2>Demand by system size</h2><canvas id="c_kw"></canvas></div>
+  <div class="card s4"><h2>Lost reasons</h2><canvas id="c_lost"></canvas></div>
+
+  <div class="card"><h2>Free quota today <span class="muted">(router state: usage per model, cooldowns, capacity left)</span></h2><table id="quota"></table></div>
+
+  <div class="card s8"><h2>Handoff queue</h2><table id="handoffs"></table></div>
+  <div class="card s4">
+    <h2>Demo controls</h2>
+    <div class="controls" style="margin-bottom:8px">
+      <button id="b_main">Break main model</button>
+      <button id="b_cal">Break calendar</button>
+    </div>
+    <div class="controls" style="margin-bottom:8px">
+      <button onclick="clock(4)">+4 h</button><button onclick="clock(24)">+1 day</button>
+      <button onclick="fireNext()">Jump to next follow-up</button><button onclick="clock(0,true)">Reset clock</button>
+    </div>
+    <div class="controls"><button onclick="forceReport()">Generate report now</button><button onclick="tick()">Run scheduler tick</button></div>
+    <pre id="ctl_out" class="muted" style="margin-top:8px">The scheduler runs every 10 min via cron-job.org; reports go out at 9 pm IST with no click.</pre>
+  </div>
+
+  <div class="card s6"><h2>Latest conversation traces <span class="muted">(click a row)</span></h2><table id="traces"></table></div>
+  <div class="card s6"><h2>Trace detail</h2><pre id="trace">Click a trace to see facts known, tools called, model, latency, cost and guard verdicts.</pre></div>
+
+  <div class="card s6"><h2>Leads</h2><table id="leads"></table></div>
+  <div class="card s6"><h2>Lead detail</h2><pre id="lead">Click a lead.</pre></div>
+
+  <div class="card s6"><h2>Latest daily report</h2><pre id="report">–</pre></div>
+  <div class="card s6"><h2>Evaluation runs and flagged replies</h2><div id="evals"></div></div>
+</main>
+<script>
+const charts = {};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function j(url, opt) { const r = await fetch(url, opt); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }
+const post = (url, body) => j(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body || {})});
+
+function bar(id, labels, data, color, horizontal) {
+  if (typeof Chart === "undefined") { $(id).replaceWith(Object.assign(document.createElement("pre"), {id, textContent: labels.map((l, i) => l + ": " + data[i]).join("\n")})); return; }
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), { type:"bar",
+    data:{ labels, datasets:[{ data, backgroundColor: color, borderRadius:4 }] },
+    options:{ indexAxis: horizontal ? "y" : "x", plugins:{legend:{display:false}}, animation:false,
+              scales:{ x:{grid:{display:false}, ticks:{precision:0}}, y:{grid:{color:"#eef0f3"}, ticks:{precision:0}} } } });
+}
+
+async function load() {
+  const m = await j("/api/metrics?synthetic=" + $("syn").checked);
+  $("k_leads").innerHTML = `${m.leads} <small>${m.synthetic_leads} synthetic</small>`;
+  $("k_booked").innerHTML = `${m.funnel.survey_booked || 0} <small>${(m.conversion_rate*100).toFixed(0)}% conversion</small>`;
+  $("k_lat").innerHTML = `${(m.llm.turn_latency_p50_ms/1000).toFixed(1)}s / ${(m.llm.turn_latency_p95_ms/1000).toFixed(1)}s <small>${m.llm.turns} turns</small>`;
+  $("k_cost").innerHTML = `₹0 <small>free tiers · ₹${m.llm.cost_inr} at paid rates · ${m.llm.calls} calls · ${m.llm.errors} errors · ${(m.llm.fallback_share*100).toFixed(0)}% spread off first choice</small>`;
+  const q = await j("/api/quota");
+  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+  $("quota").innerHTML = "<tr><th>Model</th><th>Requests today</th><th>Tokens today</th><th>This minute</th><th>Status</th></tr>" +
+    q.models.map(r => `<tr><td>${esc(r.id)}</td><td>${r.requests_today}${r.rpd ? " / " + r.rpd + " (" + pct(r.requests_today, r.rpd) + ")" : ""}</td>
+      <td>${r.tokens_today.toLocaleString()}${r.tpd ? " / " + r.tpd.toLocaleString() : ""}</td><td>${r.requests_minute} req · ${r.tokens_minute} tok</td>
+      <td>${!r.available ? '<span class="muted">no key</span>' : r.cooldown_until ? '<span style="color:#b42318">cooling until ' + esc(r.cooldown_until.slice(11,19)) + ' UTC</span>' : "ready"}</td></tr>`).join("")
+    + `<tr><td colspan=5 class="muted">Agent capacity left today: ~${q.agent_capacity.requests} requests, ~${q.agent_capacity.tokens.toLocaleString()} tokens${q.agent_capacity.unlimited_models.length ? ", plus models with no published daily cap: " + q.agent_capacity.unlimited_models.join(", ") : ""}</td></tr>`;
+  const st = ["new","qualifying","qualified","estimate_shared","survey_booked"];
+  bar("c_funnel", st.map(s => s.replace("_"," ")), st.map(s => m.funnel[s] || 0), "#2563eb");
+  bar("c_obj", Object.keys(m.objections), Object.values(m.objections), "#f59e0b", true);
+  bar("c_kw", Object.keys(m.demand_by_kw), Object.values(m.demand_by_kw), "#0e9384");
+  bar("c_lost", Object.keys(m.lost_reasons), Object.values(m.lost_reasons), "#b42318", true);
+  const ins = m.insights;
+  $("insights").innerHTML = `<b>Problems</b><ul>${(ins.problems.length ? ins.problems : ["None detected"]).map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+    <b>Actions</b><ol style="margin:0;padding-left:18px">${ins.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ol>
+    <b>Leads to call</b><ul>${ins.leads_to_call.map(l => `<li>${esc(l.id)} ${esc(l.name)} · score ${l.score} · ${esc(l.stage)}</li>`).join("") || "<li>none</li>"}</ul>`;
+  $("handoffs").innerHTML = "<tr><th>Lead</th><th>Reason</th><th>Summary</th><th>Status</th><th></th></tr>" +
+    (m.handoff_queue.map(h => `<tr><td>${esc(h.name)}<br><span class="muted">${esc(h.lead_id)}</span></td><td><span class="pill">${esc(h.reason)}</span></td>
+      <td>${esc(h.summary)}</td><td>${esc(h.status)}${h.bot_muted ? " · bot muted" : ""}</td>
+      <td><button onclick="takeover('${h.lead_id}', ${!h.bot_muted})">${h.bot_muted ? "Unmute bot" : "Take over"}</button>
+      <button onclick="closeH('${h.id}')">Close</button></td></tr>`).join("") || "<tr><td colspan=5 class=muted>Queue empty</td></tr>");
+  const s = m.settings;
+  $("b_main").className = s.chaos_main_model === "on" ? "on" : ""; $("b_main").textContent = s.chaos_main_model === "on" ? "Main model DOWN (restore)" : "Break main model";
+  $("b_cal").className = s.chaos_calendar === "on" ? "on" : ""; $("b_cal").textContent = s.chaos_calendar === "on" ? "Calendar DOWN (restore)" : "Break calendar";
+  $("clock").textContent = `clock: ${s.now}${s.clock_offset_hours ? " (demo +" + s.clock_offset_hours + " h)" : ""}`;
+
+  const tr = await j("/api/traces");
+  $("traces").innerHTML = "<tr><th>When</th><th>Customer</th><th>Tools</th><th>ms</th></tr>" + tr.map(t =>
+    `<tr class="click" onclick="showTrace('${t.trace_id}')"><td class="muted">${esc(t.created_at.slice(5,16))}</td><td>${esc(t.user)}</td>
+     <td>${esc((t.tools||[]).join(", "))}${t.guard && (t.guard.safe_template || t.guard.llm_down) ? ' <span class="pill" style="color:#b42318">guard</span>' : ""}</td><td>${t.latency_ms ?? ""}</td></tr>`).join("");
+  const ls = await j("/api/leads");
+  $("leads").innerHTML = "<tr><th>Lead</th><th>Stage</th><th>Score</th><th>Disposition</th></tr>" + ls.map(l => {
+    const d = l.disposition ? JSON.parse(l.disposition) : null;
+    return `<tr class="click" onclick="showLead('${l.id}')"><td>${esc(l.name)} ${l.synthetic ? '<span class="pill">synthetic</span>' : ""}<br><span class="muted">${esc(l.id)} · ${esc(l.channel)}</span></td>
+      <td>${esc(l.stage)}</td><td>${l.score}</td><td>${d ? esc(d.disposition) + " · " + esc(d.intent) : "–"}</td></tr>`; }).join("");
+  const reps = await j("/api/reports");
+  $("report").textContent = reps.length ? reps[0].body + `\n\n(delivered to manager chat: ${reps[0].delivered ? "yes" : "no — set MANAGER_TELEGRAM_CHAT_ID"})` : "No report yet.";
+  const ev = await j("/api/evals"); const fl = await j("/api/flagged");
+  $("evals").innerHTML = (ev.length ? "<table><tr><th>Run</th><th>When</th><th>Summary</th></tr>" + ev.map(e =>
+    `<tr><td>${esc(e.label)}</td><td class="muted">${esc(e.created_at.slice(0,16))}</td><td>${esc(JSON.stringify(e.data.summary || {}))}</td></tr>`).join("") + "</table>" : "<p class=muted>No eval runs stored yet. Run: python -m evals.run --label baseline</p>")
+    + `<p><b>Flagged replies:</b> ${fl.length}</p><ul>${fl.slice(0,5).map(f => `<li>${esc(f.bad_reply.slice(0,90))} <span class="muted">— ${esc(f.note)}</span></li>`).join("")}</ul>`;
+}
+
+async function showTrace(id) { $("trace").textContent = JSON.stringify(await j("/api/trace/" + id), null, 2); $("trace").scrollIntoView({block:"nearest"}); }
+async function showLead(id) { $("lead").textContent = JSON.stringify(await j("/api/lead/" + id), null, 2); }
+async function takeover(id, on) { await post("/api/admin/takeover", {lead_id:id, on}); load(); }
+async function closeH(id) { await post(`/api/admin/handoff/${id}/close`); load(); }
+async function clock(h, reset) { $("ctl_out").textContent = JSON.stringify(await post("/api/admin/clock", {advance_hours:h, reset:!!reset}), null, 2); load(); }
+async function fireNext() { $("ctl_out").textContent = JSON.stringify(await post("/api/admin/advance_followups_now"), null, 2); load(); }
+async function forceReport() { $("ctl_out").textContent = JSON.stringify(await post("/api/admin/report"), null, 2); load(); }
+async function tick() { await clock(0); }
+$("b_main").onclick = async () => { await post("/api/admin/chaos", {main_model: $("b_main").className !== "on"}); load(); };
+$("b_cal").onclick = async () => { await post("/api/admin/chaos", {calendar: $("b_cal").className !== "on"}); load(); };
+$("syn").onchange = load;
+load().then(() => { const m = location.hash.match(/trace=(\w+)/); if (m) showTrace(m[1]); });
+setInterval(load, 30000);
+</script>
+</body>
+</html>

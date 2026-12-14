@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuryaSaathi: rooftop solar assistant (demo)</title>
+<style>
+  :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --sun:#f59e0b; --bg:#fffdf7; --me:#1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; background:#fff; }
+  .logo { width:28px; height:28px; border-radius:50%; background: radial-gradient(circle at 35% 35%, #fde68a, var(--sun)); }
+  header b { font-size:17px; }
+  header small { color:var(--muted); }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  .notice { font-size:12.5px; color:var(--muted); background:#fff; border:1px dashed var(--line); padding:8px 10px; border-radius:8px; }
+  form.lead { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; margin-top:14px; display:grid; gap:10px; }
+  input, button, textarea { font:inherit; }
+  input[type=text], input[type=tel], input[type=email] { padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; }
+  button { padding:10px 14px; border:0; border-radius:8px; background:var(--ink); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  label.c { display:flex; gap:8px; align-items:flex-start; font-size:13.5px; color:var(--muted); }
+  #chat { display:none; margin-top:14px; }
+  #log { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:85%; padding:9px 12px; border-radius:12px; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:var(--me); color:#fff; border-bottom-right-radius:3px; }
+  .assistant, .human { align-self:flex-start; background:#f2f4f7; border-bottom-left-radius:3px; }
+  .human { background:#ecfdf3; }
+  .outbox { align-self:flex-start; background:#fff7e6; border:1px solid #fde4b0; font-size:14px; }
+  .meta { font-size:11.5px; color:var(--muted); margin-top:4px; display:flex; gap:10px; }
+  .meta a { color:var(--muted); cursor:pointer; text-decoration:underline; }
+  .row { display:flex; gap:8px; margin-top:10px; }
+  .row input { flex:1; }
+  .stage { font-size:12px; color:var(--muted); margin-top:6px; }
+  .typing { color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+<header><div class="logo" aria-hidden="true"></div><div><b>SuryaSaathi</b><br><small>AI assistant for home rooftop solar in Odisha</small></div></header>
+<main>
+  <p class="notice">Independent prototype built for an assignment. Not affiliated with any company. All prices are invented demo data. You are chatting with an AI. Use synthetic details only.</p>
+
+  <form class="lead" id="leadForm">
+    <b>Get a rooftop solar estimate</b>
+    <input type="text" id="name" placeholder="Your name" required maxlength="80">
+    <input type="tel" id="phone" placeholder="Mobile (optional, needed to book a survey)" maxlength="20">
+    <input type="email" id="email" placeholder="Email (optional)" maxlength="120">
+    <label class="c"><input type="checkbox" id="consent" checked> I agree to receive up to 3 follow-up messages about this enquiry between 9 am and 8 pm. I can reply STOP at any time.</label>
+    <button type="submit">Start chat</button>
+  </form>
+
+  <section id="chat" aria-live="polite">
+    <div id="log"></div>
+    <div class="row">
+      <input type="text" id="text" placeholder="Type a message… (try: my bill is ₹2,500)" autocomplete="off" maxlength="2000">
+      <button id="send">Send</button>
+    </div>
+    <div class="stage" id="stage"></div>
+  </section>
+</main>
+<script>
+let leadId = null; try { leadId = localStorage.getItem("ss_lead"); } catch (e) {}
+const log = document.getElementById("log");
+const seen = new Set();
+
+function bubble(role, text, traceId) {
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.textContent = (role === "human" ? "Advisor: " : role === "outbox" ? "Follow-up: " : "") + text;
+  if (traceId && role === "assistant") {
+    const m = document.createElement("div"); m.className = "meta";
+    const why = document.createElement("a"); why.textContent = "trace";
+    why.onclick = () => window.open("/dashboard#trace=" + traceId, "_blank");
+    const flag = document.createElement("a"); flag.textContent = "flag bad reply";
+    flag.onclick = async () => {
+      const note = prompt("What was wrong with this reply? (becomes a test case)") || "";
+      await fetch("/api/flag", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({trace_id: traceId, note})});
+      flag.textContent = "flagged ✓";
+    };
+    m.append(why, flag); d.append(m);
+  }
+  log.append(d); log.scrollTop = log.scrollHeight;
+}
+
+async function refresh() {
+  if (!leadId) return;
+  const r = await fetch(`/api/leads/${leadId}/thread`);
+  if (!r.ok) { leadId = null; try { localStorage.removeItem("ss_lead"); } catch (e) {} return; }
+  const t = await r.json();
+  for (const m of t.messages) {
+    const key = m.created_at + m.role + m.text.slice(0, 20);
+    if (seen.has(key)) continue; seen.add(key);
+    if (m.role !== "system_note") bubble(m.role, m.text, m.trace_id);
+  }
+  for (const o of t.outbox) {
+    const key = "o" + o.created_at + o.text.slice(0, 20);
+    if (seen.has(key)) continue; seen.add(key);
+  }
+  document.getElementById("stage").textContent = "Stage: " + t.stage.replace("_", " ");
+}
+
+function openChat() {
+  document.getElementById("leadForm").style.display = "none";
+  document.getElementById("chat").style.display = "block";
+  refresh(); setInterval(refresh, 15000);
+}
+
+document.getElementById("leadForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const v = id => document.getElementById(id);
+  const body = { name: v("name").value, phone: v("phone").value || null, email: v("email").value || null, consent: v("consent").checked };
+  const r = await fetch("/api/leads", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) { alert("Could not start the chat. Please check your details."); return; }
+  const j = await r.json(); leadId = j.lead_id;
+  try { localStorage.setItem("ss_lead", leadId); } catch (e) {}
+  openChat();
+};
+
+async function send() {
+  const box = document.getElementById("text"); const btn = document.getElementById("send");
+  const text = box.value.trim(); if (!text) return;
+  box.value = ""; btn.disabled = true;
+  const typing = document.createElement("div"); typing.className = "msg assistant typing"; typing.textContent = "typing…"; log.append(typing);
+  try {
+    await fetch("/chat", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({lead_id: leadId, text})});
+  } finally { typing.remove(); btn.disabled = false; await refresh(); box.focus(); }
+}
+document.getElementById("send").onclick = send;
+document.getElementById("text").addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+if (leadId) openChat();
+</script>
+</body>
+</html>

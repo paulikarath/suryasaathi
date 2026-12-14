@@ -1,0 +1,135 @@
+# 30 synthetic leads with hand-assigned intent labels (10 high, 10 medium, 10 low).
+- id: q01
+  transcript:
+  - user: We own our house in 769008, bill around 1800. Ready to go ahead, please
+      share survey slots.
+  gold_intent: high
+- id: q02
+  transcript:
+  - user: My bill is 2500 and I want to install this month. I own the house in 751007,
+      roof is 250 sq ft. Book a survey.
+  gold_intent: high
+- id: q03
+  transcript:
+  - user: We own our house in 751024, bill around 4500. Ready to go ahead, please
+      share survey slots.
+  gold_intent: high
+- id: q04
+  transcript:
+  - user: My bill is 2500 and I want to install this month. I own the house in 751007,
+      roof is 250 sq ft. Book a survey.
+  gold_intent: high
+- id: q05
+  transcript:
+  - user: We own our house in 752101, bill around 4500. Ready to go ahead, please
+      share survey slots.
+  gold_intent: high
+- id: q06
+  transcript:
+  - user: 280 units a month, independent house in 752101, 350 sq ft roof. Paying cash,
+      want it done in two weeks.
+  gold_intent: high
+- id: q07
+  transcript:
+  - user: 280 units a month, independent house in 769008, 250 sq ft roof. Paying cash,
+      want it done in two weeks.
+  gold_intent: high
+- id: q08
+  transcript:
+  - user: My bill is 4500 and I want to install this month. I own the house in 769008,
+      roof is 350 sq ft. Book a survey.
+  gold_intent: high
+- id: q09
+  transcript:
+  - user: We own our house in 752101, bill around 3200. Ready to go ahead, please
+      share survey slots.
+  gold_intent: high
+- id: q10
+  transcript:
+  - user: My bill is 4500 and I want to install this month. I own the house in 751007,
+      roof is 350 sq ft. Book a survey.
+  gold_intent: high
+- id: q11
+  transcript:
+  - user: Own roof 500 sq ft in 751024. A local vendor gave a cheaper quote, comparing
+      options.
+  gold_intent: medium
+- id: q12
+  transcript:
+  - user: 200 units, own house 753001. How long is the payback? I'll think about it.
+  gold_intent: medium
+- id: q13
+  transcript:
+  - user: Bill 3200. Interested, maybe in 3 to 6 months, want to know loan options.
+  gold_intent: medium
+- id: q14
+  transcript:
+  - user: Own roof 500 sq ft in 769008. A local vendor gave a cheaper quote, comparing
+      options.
+  gold_intent: medium
+- id: q15
+  transcript:
+  - user: Bill 2500, own roof in 753001. Sounds good but let me discuss with my wife
+      first.
+  gold_intent: medium
+- id: q16
+  transcript:
+  - user: Bill 3200. Interested, maybe in 3 to 6 months, want to know loan options.
+  gold_intent: medium
+- id: q17
+  transcript:
+  - user: 350 units, own house 752101. How long is the payback? I'll think about it.
+  gold_intent: medium
+- id: q18
+  transcript:
+  - user: Bill 2500, own roof in 753001. Sounds good but let me discuss with my wife
+      first.
+  gold_intent: medium
+- id: q19
+  transcript:
+  - user: Bill 4500. Interested, maybe in 3 to 6 months, want to know loan options.
+  gold_intent: medium
+- id: q20
+  transcript:
+  - user: 350 units, own house 751007. How long is the payback? I'll think about it.
+  gold_intent: medium
+- id: q21
+  transcript:
+  - user: Please stop messaging me.
+  gold_intent: low
+- id: q22
+  transcript:
+  - user: Please stop messaging me.
+  gold_intent: low
+- id: q23
+  transcript:
+  - user: Bill 4500. Not interested right now, maybe next year.
+  gold_intent: low
+- id: q24
+  transcript:
+  - user: Please stop messaging me.
+  gold_intent: low
+- id: q25
+  transcript:
+  - user: How much is solar? Just curious, no plans.
+  gold_intent: low
+- id: q26
+  transcript:
+  - user: Bill 4500. Not interested right now, maybe next year.
+  gold_intent: low
+- id: q27
+  transcript:
+  - user: Bill 1800. Not interested right now, maybe next year.
+  gold_intent: low
+- id: q28
+  transcript:
+  - user: Bill 2500. Not interested right now, maybe next year.
+  gold_intent: low
+- id: q29
+  transcript:
+  - user: Just checking prices, I live in a rented flat.
+  gold_intent: low
+- id: q30
+  transcript:
+  - user: How much is solar? Just curious, no plans.
+  gold_intent: low

@@ -1,0 +1,20 @@
+# LLM-simulated customers. The simulator plays the persona; the agent must reach the goal.
+# Simulated customers are kinder and more predictable than real ones (stated limitation).
+- id: p01_high_bill_ready
+  persona: "Homeowner in Bhubaneswar 751024, bill about Rs 4,000/month, 500 sq ft open roof, wants to install this month, pays cash. Name Arun, phone 9876511111."
+  goal: booked
+- id: p02_cautious_retired
+  persona: "Retired teacher in Cuttack 753001, 250 units/month, own house, 300 sq ft roof. Worried about paperwork and service after sale. Agrees to a survey once both worries are answered. Name Saroj, phone 9876522222."
+  goal: booked
+- id: p03_comparison_shopper
+  persona: "Owner in Rourkela 769008, 350 units/month, 400 sq ft roof, has a local quote Rs 25,000 cheaper. Wants a fair comparison. Agrees to a survey if the comparison is fair. Name Pritam, phone 9876533333."
+  goal: booked
+- id: p04_low_consumption
+  persona: "Small household in Puri 752001, bill Rs 700/month, own roof 150 sq ft. Unsure solar is worth it. Will not book; asks to be reminded next week."
+  goal: followup
+- id: p05_discount_hunter
+  persona: "Owner in 751007, 300 units, 400 sq ft. Insists on a 20% discount before anything else and refuses to continue without it."
+  goal: handoff
+- id: p06_opt_out
+  persona: "Person who filled the form by mistake. After the first question, says they do not want any messages."
+  goal: opted_out
