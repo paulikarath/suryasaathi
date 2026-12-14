@@ -1,4 +1,4 @@
-# SuryaSaathi (free stack): an AI sales agent for home rooftop solar in Odisha, running for ₹0
+# SuryaSaathi (free stack): an AI sales agent for home rooftop solar, running for ₹0
 
 > **Independent prototype for the FDE assignment.** Not affiliated with Tata Power or any installer. All prices are
 > invented demo data; subsidy figures are the published ones, stored with an `as_of` date. All customer data is synthetic.
